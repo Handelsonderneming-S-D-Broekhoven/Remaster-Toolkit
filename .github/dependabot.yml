@@ -1,0 +1,37 @@
+# Dependabot version updates (POC-134, track SEC; policy: SSTRE docs/policies/security-maintenance.md).
+# Weekly, grouped minor/patch, one PR per major, never auto-merged. Security updates are
+# configured in the repository settings and are not limited by this file.
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      actions-minor-patch:
+        update-types:
+          - "minor"
+          - "patch"
+    # Major upgrades match no group and arrive as individual PRs.
+
+  - package-ecosystem: "pip"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: "chore(deps)"
+    # Ranges (>=) are floors for a library: only raise a floor when a security fix or
+    # the new version requires it, so routine version PRs stay quiet.
+    versioning-strategy: "increase-if-necessary"
+    groups:
+      python-minor-patch:
+        update-types:
+          - "minor"
+          - "patch"
+    # Major upgrades match no group and arrive as individual PRs.
