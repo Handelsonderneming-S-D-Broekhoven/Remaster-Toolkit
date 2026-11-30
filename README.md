@@ -88,7 +88,7 @@ or failures, 2 usage/environment error, 3 schema violation):
 
 Package layout: `src/remaster_toolkit/` (`jcs`, `recipe`, `cache`, `executor`,
 `ops`, `sr`, `diffusion`, `tiling`, `resample`, `alpha`, `pbr`, `qa`,
-`perceptual`, `workflows`, `policy`, `effects`, `models`, `env`, `cli`); tests use only
+`perceptual`, `workflows`, `policy`, `effects`, `cutout`, `models`, `env`, `cli`); tests use only
 procedurally generated images and CPU stand-ins for GPU steps.
 
 ### Effect and UI textures (SSTRE M0.1, POC-85/86)
@@ -110,6 +110,18 @@ procedurally generated images and CPU stand-ins for GPU steps.
   `ui_kind` the legacy `ui` workflow is unchanged.
 - `effects.mip_chain(..., cutout=t)` builds an alpha-coverage-preserving mip chain for
   packagers.
+
+### Cut-out textures: ringing clamp (SSTRE M0.1, RDF-028)
+
+- `workflows.build(..., ringing_clamp=True)` (opt-in; `workflows.ringing_clamp_default`
+  is true for `vegetation-cutout`, `architecture` and `terrain` textures with an alpha
+  channel) clamps the merged SR colour to the footprint range of the SR input
+  (`cutout.ringing_clamp`): premultiplied on texels that pass the cut-out threshold,
+  straight against the edge-dilated source elsewhere, so halos and over-sharpened leaf
+  edges go away and hidden colour keeps its dilated fill. Alpha is unchanged. The step
+  is the `alpha-merge` op with `ringingClamp` and the SR input as third input.
+- `cutout.halo_report(out, source)` splits the halo fraction into colour, alpha and
+  colour-on-visible-texels parts.
 
 ## Licensing
 

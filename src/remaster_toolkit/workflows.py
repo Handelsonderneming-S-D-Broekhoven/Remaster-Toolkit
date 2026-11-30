@@ -42,7 +42,17 @@ CLASS_WORKFLOW = {
     "mask-technical": "data", "lightmap": "data",
 }
 
-DEFAULT_NEGATIVE = "blurry, lowres, jpeg artifacts, text, watermark, logo, frame, border"
+# Classes whose alpha textures are cut-outs in the renderer (alpha-tested foliage and world cut-outs:
+# grates, lattices, plant decals); their SR colour gets the ringing clamp (:mod:`cutout`).
+RINGING_CLAMP_CLASSES = frozenset({"vegetation-cutout", "architecture", "terrain"})
+
+
+def ringing_clamp_default(texture_class: str, alpha_kind: str) -> bool:
+    """True for cut-out texture classes with an alpha channel (see ``build(ringing_clamp=...)``)."""
+    return alpha_kind not in (None, "none") and texture_class in RINGING_CLAMP_CLASSES
+
+
+DEFAULT_NEGATIVE ="blurry, lowres, jpeg artifacts, text, watermark, logo, frame, border"
 
 
 def _gate(metric, comp, thr, ref="source", on_fail="fallback"):
@@ -69,8 +79,13 @@ def build(asset_id: str, source: dict, texture_class: str, models: dict, *,
           precision: str = "fp32", sr_role: str = "sr", tile: int = 0,
           target_profile: str | None = None, circular: bool = True,
           derive_pbr: bool | None = None, workflow: str | None = None,
-          effect_class: str | None = None, ui_kind: str | None = None) -> dict:
+          effect_class: str | None = None, ui_kind: str | None = None,
+          ringing_clamp: bool = False) -> dict:
     """Return an *unresolved* recipe body (no ``precedence``) for one asset.
+
+    ``ringing_clamp`` (cut-out textures with alpha, see :mod:`cutout` and
+    :func:`ringing_clamp_default`): the merged SR colour is clamped to the
+    footprint range of the SR input; alpha is unchanged.
 
     ``models`` maps names (``sr``, ``checkpoint``, ``controlnet``, ...) to schema
     ``modelRef`` objects. ``source`` is the recipe ``source`` object. ``scale``
@@ -150,7 +165,11 @@ def build(asset_id: str, source: dict, texture_class: str, models: dict, *,
                           "targetWidth": tw, "targetHeight": th, "filter": "lanczos3",
                           "channels": "a", "tiling": {"edgePadding": edge}, **axes_params()})
             mp = {"cutoutThreshold": cut} if akind == "binary-cutout" else {"redilate": False}
-            steps.append({"stepId": "merge", "op": "alpha-merge", "inputs": [color, "a-up"],
+            merge_in = [color, "a-up"]
+            if ringing_clamp:
+                mp.update(ringingClamp=True, clampThreshold=cut)
+                merge_in.append(last)
+            steps.append({"stepId": "merge", "op": "alpha-merge", "inputs": merge_in,
                           "tiling": {"edgePadding": edge}, "params": p(mp)})
             color = "merge"
             if akind == "binary-cutout":
