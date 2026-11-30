@@ -82,6 +82,13 @@ def op_alpha_merge(step, inputs, ctx):
     if p.get("redilate", t is not None):
         out = alpha_mod.edge_dilate(out, float(t if t is not None else 0.5),
                                     wrap=_wraps(step))
+    if p.get("ringingClamp"):
+        # optional third input: the SR input (edge-dilated source) bounds the colour
+        from . import cutout
+        if len(inputs) < 3:
+            raise ValueError("alpha-merge ringingClamp needs the SR input as third input")
+        out = cutout.ringing_clamp(out, ensure_rgba(inputs[2]),
+                                   float(p.get("clampThreshold", 0.5)), _edge(step))
     return out, {}
 
 
@@ -182,7 +189,7 @@ def op_encode(step, inputs, ctx):
 OPS = {
     "decode": (op_decode, ["imagebuf"]),
     "alpha-split": (op_alpha_split, []),
-    "alpha-merge": (op_alpha_merge, ["alpha", "resample"]),
+    "alpha-merge": (op_alpha_merge, ["alpha", "resample", "cutout"]),
     "edge-dilate": (op_edge_dilate, ["alpha"]),
     "resample": (op_resample, ["resample", "pbr", "effects", "alpha"]),
     "downscale": (op_resample, ["resample", "pbr", "effects", "alpha"]),
